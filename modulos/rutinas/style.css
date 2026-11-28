@@ -399,3 +399,4 @@ body{min-height:100vh}
 .rh-libres{--c:#10a9c7;--c2:#6fe0f5}
 .rh-obl{--c:#e5007d;--c2:#ff7ac0}
 .rh-editor{--c:#ff7a00;--c2:#ffb066}
+.sel-nv{opacity:.7;font-size:.8em;margin-left:6px;font-weight:600}

@@ -916,8 +916,11 @@ function renderMenu(){
 }
 function renderList(){
   let h=`<div class="top"><a class="back" href="../index.html">← GAF</a><h1>Rutinas femenil</h1><button class="back" data-act="cuenta">Mi cuenta</button><span class="sync ${syncState[0]}">${esc(syncState[1])}</span></div>`;
+  // Nivel y atleta en listas desplegables; abajo, solo las del nivel elegido (Manu, 28-nov-2026).
+  const items=S.orden.filter(n=>S.atletas[n]).map(n=>({v:n,nivel:nivTxt(S.atletas[n].nivel),grupo:''}));
+  if(items.length)h+=SELATL.html('gaf-libres',items);
   h+=`<div class="cards">`;
-  for(const n of S.orden){const a=S.atletas[n];if(!a)continue;const t=totals(n);
+  for(const n of SELATL.filtrados('gaf-libres',items).map(x=>x.v)){const a=S.atletas[n];if(!a)continue;const t=totals(n);
     h+=`<button class="card" data-act="open" data-v="${esc(n)}"><div><b>${esc(n)}</b><span class="lv">${esc(nivTxt(a.nivel))}</span></div><span class="aa">${esUSAG(a.nivel)?f2(t.aa):f2(t.aa)}</span></button>`;}
   h+=`</div>`;
   if(!S.orden.length)h+=`<div class="empty">Todavía no hay atletas. Agrega la primera abajo.</div>`;
@@ -1241,6 +1244,7 @@ async function init(){
   if(!stored){try{stored=JSON.parse(localStorage.getItem(LOCAL)||'null');}catch(e){}}
   stored=migrarBKA(stored||{atletas:{},orden:[]});
   try{localStorage.setItem(LOCAL,JSON.stringify(stored));}catch(e){}
+  SELATL.config('gaf-libres',{alCambiar:render,alElegir:v=>{ui.atleta=v;ui.view='athlete';ui.ap='BARRAS';ui.open=-1;ui.q='';ui.del=-1;ui.delA=null;render();}});
   iniciarEditor(datos);   // lee lo guardado (arriba) y pinta la lista de atletas
   // Rutina EJEMPLO (rutinas reales del Mundial 2025 con su D oficial): se agrega una sola vez para todo BKA.
   if(!S.ejemplo){try{const d=await fetch('datos/ejemplo.json',{cache:'no-cache'}).then(r=>r.ok?r.json():null);

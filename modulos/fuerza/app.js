@@ -24,7 +24,7 @@ if(!res.ok){
 const buf=await res.arrayBuffer();
 const wb=XLSX.read(buf);
 data=XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]],{defval:''});
-await loadClubAthletes();
+await Promise.all([loadClubAthletes(), window.BKA_PADRON ? BKA_PADRON.cargar() : null]);
 renderAthletes();
 home(true);
 }
@@ -60,6 +60,18 @@ async function loadClubAthletes(){
 function renderAthletes(){
   const box=document.querySelector('.atletas');
   if(!box) return;
+  // Grupo, nivel y atleta en listas desplegables en lugar de la rejilla de botones; abajo, solo los del grupo o
+  // nivel elegido (Manu, 28-nov-2026: «listas desplegables y no scroll muy largos»).
+  if(window.SELATL && clubAthletes.length){
+    const P=window.BKA_PADRON, esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+    const items=clubAthletes.map(n=>({v:n,nivel:P?P.nivelDe(n):'',grupo:P?P.grupoDe(n):''}));
+    SELATL.config('fuerza',{alElegir:v=>seleccionarAtleta(v),alCambiar:renderAthletes});
+    box.style.display='block';
+    const quedan=SELATL.filtrados('fuerza',items);
+    box.innerHTML=SELATL.html('fuerza',items)+(quedan.length?`<div class="atletas">${quedan.map(it=>`<button type="button" data-fuerza-atleta="${esc(it.v)}">${esc(it.v)}</button>`).join('')}</div>`:'');
+    box.querySelectorAll('[data-fuerza-atleta]').forEach(b=>b.onclick=()=>seleccionarAtleta(b.dataset.fuerzaAtleta));
+    return;
+  }
   box.innerHTML=clubAthletes.length
     ? clubAthletes.map(n=>`<button onclick="seleccionarAtleta('${String(n).replace(/\\/g,'\\\\').replace(/'/g,"\\'") }')">${n}</button>`).join('')
     : '<div class="empty-athletes">No se encontraron atletas ESGILA.</div>';
