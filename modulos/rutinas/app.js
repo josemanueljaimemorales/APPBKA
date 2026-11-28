@@ -50,7 +50,7 @@ async function loadExcel(){
     DIFICULTAD = indexByFirstColumn(diffRows);
     GRUPOS = indexByFirstColumn(groupRows);
 
-    await Promise.all([loadCloud(), loadOblRutinas()]);
+    await Promise.all([loadCloud(), loadOblRutinas(), window.BKA_PADRON ? BKA_PADRON.cargar() : null]);
     showHome();
   }catch(err){
     screen.innerHTML = `<div class="card"><h2>Error al cargar Rutinas</h2><p>${escapeHtml(err.message)}</p></div>`;
@@ -107,8 +107,27 @@ function showAthletes(){
   const athletes = CLOUD || !data.length ? (CLOUD ? unique((CLOUD.orden && CLOUD.orden.length ? CLOUD.orden : Object.keys(CLOUD.atletas)).filter(n=>CLOUD.atletas[n])) : []) : unique(data.map(d=>d.ATLETA));
   screen.innerHTML = `<div class="back" data-action="home">⬅️</div><h2>Selecciona atleta</h2>`;
   if(!athletes.length) screen.insertAdjacentHTML('beforeend', `<p>Todavía no hay atletas. El entrenador los agrega desde el Editor de rutinas.</p>`);
+  if(window.SELATL && athletes.length){
+    const nivelDe = n => (CLOUD && CLOUD.atletas[n] && CLOUD.atletas[n].nivel) || ((data.find(d=>norm(d.ATLETA)===n) || {}).NIVEL) || padron('nivelDe', n);
+    return pintarSelector('rut-libres', athletes.map(n => ({v:n, nivel:nivelDe(n), grupo:padron('grupoDe', n)})), 'athlete');
+  }
   athletes.forEach(a=>{
     screen.insertAdjacentHTML('beforeend', `<div class="button" data-action="athlete" data-value="${escapeHtml(a)}">${escapeHtml(a)}</div>`);
+  });
+}
+
+// Elegir atleta con listas desplegables de grupo, nivel y atleta (cliente/selector-atletas.js; Manu, 28-nov-2026:
+// «listas desplegables y no scroll muy largos»). Al elegir un grupo o un nivel salen abajo solo esos atletas.
+const padron = (fn, n) => window.BKA_PADRON ? BKA_PADRON[fn](n) : '';
+function pintarSelector(clave, items, accion){
+  SELATL.config(clave, {
+    alElegir: v => accion === 'athlete' ? showAparatos(v) : showObligatorioDetalle(v),
+    alCambiar: () => accion === 'athlete' ? showAthletes() : showObligatorios()
+  });
+  screen.insertAdjacentHTML('beforeend', SELATL.html(clave, items));
+  SELATL.filtrados(clave, items).forEach(it=>{
+    const nv = SELATL.nivelClave(it.nivel);
+    screen.insertAdjacentHTML('beforeend', `<div class="button" data-action="${accion}" data-value="${escapeHtml(it.v)}">${escapeHtml(it.v)}${nv ? ` <small class="sel-nv">${escapeHtml(SELATL.nivelTxt(nv))}</small>` : ''}</div>`);
   });
 }
 
@@ -167,12 +186,18 @@ function showObligatorios(){
   const ov = oblVistaCloud();
   if(ov){
     screen.innerHTML = `<div class="back" data-action="home">⬅️</div><h2>Obligatorios</h2>`;
-    (ov.orden||[]).filter(n=>ov.atletas[n]).forEach(n=>screen.insertAdjacentHTML('beforeend', `<div class="button" data-action="obligatorio" data-value="${escapeHtml(n)}">${escapeHtml(n)}</div>`));
+    const lista = (ov.orden||[]).filter(n=>ov.atletas[n]);
+    if(window.SELATL && lista.length) return pintarSelector('rut-obl', lista.map(n => ({v:n, nivel:ov.atletas[n].nivel || padron('nivelDe', n), grupo:padron('grupoDe', n)})), 'obligatorio');
+    lista.forEach(n=>screen.insertAdjacentHTML('beforeend', `<div class="button" data-action="obligatorio" data-value="${escapeHtml(n)}">${escapeHtml(n)}</div>`));
     return;
   }
   const names = unique(OBL.map(r=>r.NOMBRE || Object.values(r)[0]));
   screen.innerHTML = `<div class="back" data-action="home">⬅️</div><h2>Obligatorios</h2>`;
   if(!names.length) screen.insertAdjacentHTML('beforeend', `<p>Todavía no hay atletas. El entrenador los agrega desde el Editor de rutinas.</p>`);
+  if(window.SELATL && names.length){
+    const nivelDe = n => { const r = OBL.find(x => norm(x.NOMBRE || Object.values(x)[0]) === n); return (r && norm(r.NIVEL)) || padron('nivelDe', n); };
+    return pintarSelector('rut-obl', names.map(n => ({v:n, nivel:nivelDe(n), grupo:padron('grupoDe', n)})), 'obligatorio');
+  }
   names.forEach(n=>screen.insertAdjacentHTML('beforeend', `<div class="button" data-action="obligatorio" data-value="${escapeHtml(n)}">${escapeHtml(n)}</div>`));
 }
 

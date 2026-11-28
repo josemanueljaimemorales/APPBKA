@@ -81,6 +81,16 @@ function pintar() {
 function lista(visibles) {
   let html = "";
   if (COACH) html += `<div class="barra"><button type="button" class="imprimir" onclick="imprimir()">🖨 Imprimir hoja de todos</button><button type="button" class="imprimir grupo-btn" onclick="imprimirGrupos()">🖨 Imprimir por grupo</button></div>`;
+  // Grupo, nivel y atleta en listas desplegables; abajo salen solo los del grupo o nivel elegido
+  // (Manu, 28-nov-2026: «listas desplegables y no scroll muy largos»).
+  if (COACH && window.SELATL) {
+    const items = visibles.map(at => ({ v: String(atletas.indexOf(at)), t: at.completo, nivel: at.nivel, grupo: at.grupo }));
+    SELATL.config("elementos", { alElegir: v => abrir(+v), alCambiar: pintar });
+    html += SELATL.html("elementos", items);
+    const quedan = new Set(SELATL.filtrados("elementos", items).map(x => +x.v));
+    visibles = visibles.filter(at => quedan.has(atletas.indexOf(at)));
+    if (!visibles.length) return html;
+  }
   let grupo = null;
   visibles.forEach((at, i) => {
     if (at.grupo !== grupo) {
